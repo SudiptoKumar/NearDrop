@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://getneardrop.vercel.app"><strong>Open NearDrop live</strong></a>
+  <a href="https://uneardrop.vercel.app"><strong>Open NearDrop live</strong></a>
   ·
   <a href="https://sudiptokumar.vercel.app">Author portfolio</a>
 </p>
