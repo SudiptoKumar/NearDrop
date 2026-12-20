@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://uneardrop.vercel.app/sitemap.xml
+Sitemap: https://ineardrop.vercel.app/sitemap.xml
