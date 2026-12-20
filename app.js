@@ -1,0 +1,543 @@
+"use strict";
+
+/* NearDrop — direct device-to-device file transfer over WebRTC.
+   Signaling only introduces the two browsers; file bytes never touch a server. */
+
+const CHUNK_SIZE = 64 * 1024;
+const MAX_BUFFERED = 1024 * 1024;
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+const els = {
+  status: document.getElementById("statusPill"),
+  roomCode: document.getElementById("roomCode"),
+  copyLink: document.getElementById("copyLinkBtn"),
+  newRoom: document.getElementById("newRoomBtn"),
+  deviceName: document.getElementById("deviceName"),
+  qr: document.getElementById("qrCanvas"),
+  peerGrid: document.getElementById("peerGrid"),
+  peerCount: document.getElementById("peerCount"),
+  empty: document.getElementById("emptyState"),
+  transferCard: document.getElementById("transferCard"),
+  transferList: document.getElementById("transferList"),
+  fileInput: document.getElementById("fileInput"),
+  modal: document.getElementById("offerModal"),
+  offerText: document.getElementById("offerText"),
+  offerList: document.getElementById("offerList"),
+  accept: document.getElementById("acceptBtn"),
+  decline: document.getElementById("declineBtn"),
+  toast: document.getElementById("toast"),
+};
+
+let peer = null;
+let myId = null;
+let isHost = false;
+let roomCode = readRoomCode();
+let sendTargetId = null;
+let pendingOffer = null;
+const connections = new Map(); // peerId -> { conn, name }
+const transfers = new Map(); // transferId -> state
+
+function readRoomCode() {
+  const fromUrl = new URLSearchParams(location.search).get("room");
+  if (fromUrl && /^[A-Za-z0-9]{4,12}$/.test(fromUrl)) return fromUrl.toUpperCase();
+  return makeCode();
+}
+
+function makeCode() {
+  let code = "";
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  for (const byte of bytes) code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
+  return code;
+}
+
+function roomUrl() {
+  return `${location.origin}${location.pathname}?room=${roomCode}`;
+}
+
+function hostId() {
+  return `neardrop-v1-${roomCode.toLowerCase()}`;
+}
+
+function defaultDeviceName() {
+  const ua = navigator.userAgent;
+  if (/iPhone/.test(ua)) return "iPhone";
+  if (/iPad/.test(ua)) return "iPad";
+  if (/Android/.test(ua)) return "Android phone";
+  if (/Windows/.test(ua)) return "Windows PC";
+  if (/Macintosh/.test(ua)) return "Mac";
+  if (/Linux/.test(ua)) return "Linux PC";
+  return "This device";
+}
+
+function myName() {
+  return els.deviceName.value.trim() || defaultDeviceName();
+}
+
+function setStatus(text, kind) {
+  els.status.textContent = text;
+  els.status.className = `status-pill${kind ? ` ${kind}` : ""}`;
+}
+
+let toastTimer = null;
+function toast(text) {
+  els.toast.textContent = text;
+  els.toast.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 3200);
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  return `${(bytes / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`;
+}
+
+function drawQr() {
+  try {
+    const qr = qrcode(0, "M");
+    qr.addData(roomUrl());
+    qr.make();
+    const count = qr.getModuleCount();
+    const size = els.qr.width;
+    const cell = Math.floor(size / (count + 8));
+    const offset = Math.floor((size - cell * count) / 2);
+    const ctx = els.qr.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#111827";
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (qr.isDark(row, col)) {
+          ctx.fillRect(offset + col * cell, offset + row * cell, cell, cell);
+        }
+      }
+    }
+  } catch (error) {
+    els.qr.setAttribute("aria-label", "QR code unavailable. Use the room link instead.");
+  }
+}
+
+function syncRoomUi() {
+  els.roomCode.textContent = roomCode;
+  history.replaceState(null, "", `?room=${roomCode}`);
+  drawQr();
+}
+
+/* ---------- peer setup ---------- */
+
+function start() {
+  syncRoomUi();
+  setStatus("Connecting…");
+  peer = new Peer(hostId(), { debug: 0 });
+
+  peer.on("open", (id) => {
+    myId = id;
+    isHost = true;
+    setStatus("Room ready", "ready");
+    renderPeers();
+  });
+
+  peer.on("connection", (conn) => wireConnection(conn));
+
+  peer.on("error", (error) => {
+    if (error.type === "unavailable-id" && !myId) {
+      joinAsGuest();
+    } else if (error.type === "peer-unavailable") {
+      setStatus("Room host left — tap New room", "error");
+    } else if (!myId) {
+      setStatus("Connection problem — check internet, then refresh", "error");
+    }
+  });
+
+  peer.on("disconnected", () => {
+    if (peer && !peer.destroyed) peer.reconnect();
+  });
+}
+
+function joinAsGuest() {
+  if (peer) peer.destroy();
+  peer = new Peer(undefined, { debug: 0 });
+  peer.on("open", (id) => {
+    myId = id;
+    isHost = false;
+    setStatus("In room", "ready");
+    connectTo(hostId());
+  });
+  peer.on("connection", (conn) => wireConnection(conn));
+  peer.on("error", (error) => {
+    if (error.type === "peer-unavailable") {
+      setStatus("Room host left — tap New room", "error");
+    }
+  });
+  peer.on("disconnected", () => {
+    if (peer && !peer.destroyed) peer.reconnect();
+  });
+}
+
+function connectTo(peerId) {
+  if (!peerId || peerId === myId || connections.has(peerId)) return;
+  const conn = peer.connect(peerId, { reliable: true });
+  wireConnection(conn);
+}
+
+function wireConnection(conn) {
+  const entry = { conn, name: "Device" };
+  connections.set(conn.peer, entry);
+
+  conn.on("open", () => {
+    conn.send({ t: "hello", name: myName() });
+    renderPeers();
+  });
+
+  conn.on("data", (data) => handleData(conn.peer, data));
+
+  const drop = () => {
+    connections.delete(conn.peer);
+    renderPeers();
+    if (isHost) broadcastPeers();
+  };
+  conn.on("close", drop);
+  conn.on("error", drop);
+}
+
+function broadcastPeers() {
+  const members = [...connections.entries()].map(([id, entry]) => ({ id, name: entry.name }));
+  for (const { conn } of connections.values()) {
+    if (conn.open) conn.send({ t: "peers", members });
+  }
+}
+
+function handleData(fromId, data) {
+  if (!data || typeof data !== "object") return;
+  const entry = connections.get(fromId);
+
+  switch (data.t) {
+    case "hello":
+      if (entry) entry.name = String(data.name || "Device").slice(0, 32);
+      renderPeers();
+      if (isHost) broadcastPeers();
+      break;
+    case "peers":
+      for (const member of data.members || []) {
+        if (member.id !== myId && myId < member.id) connectTo(member.id);
+        const known = connections.get(member.id);
+        if (known && member.name) known.name = member.name;
+      }
+      renderPeers();
+      break;
+    case "offer":
+      showOffer(fromId, data);
+      break;
+    case "accept": {
+      const transfer = transfers.get(data.id);
+      if (transfer && transfer.direction === "send") {
+        transfer.accepted = true;
+        sendFiles(transfer);
+      }
+      break;
+    }
+    case "decline": {
+      const transfer = transfers.get(data.id);
+      if (transfer) finishTransfer(transfer, "Declined by the other device");
+      break;
+    }
+    case "file-start":
+      startReceivingFile(fromId, data);
+      break;
+    case "chunk":
+      receiveChunk(data);
+      break;
+    case "file-end":
+      finishReceivingFile(data);
+      break;
+    case "cancel": {
+      const transfer = transfers.get(data.id);
+      if (transfer) finishTransfer(transfer, "Cancelled");
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+/* ---------- peers UI ---------- */
+
+function renderPeers() {
+  const peers = [...connections.entries()].filter(([, entry]) => entry.conn.open);
+  els.peerGrid.innerHTML = "";
+  els.empty.classList.toggle("hidden", peers.length > 0);
+  els.peerCount.textContent = peers.length
+    ? `${peers.length} other device${peers.length === 1 ? "" : "s"} here — tap one to send`
+    : "Waiting for another device…";
+
+  for (const [id, entry] of peers) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "peer";
+    button.setAttribute("aria-label", `Send files to ${entry.name}`);
+
+    const avatar = document.createElement("span");
+    avatar.className = "peer-avatar";
+    avatar.textContent = (entry.name || "D").trim().charAt(0).toUpperCase();
+    avatar.setAttribute("aria-hidden", "true");
+
+    const name = document.createElement("span");
+    name.className = "peer-name";
+    name.textContent = entry.name;
+
+    const hint = document.createElement("span");
+    hint.className = "peer-hint";
+    hint.textContent = "Tap to send files";
+
+    button.append(avatar, name, hint);
+    button.addEventListener("click", () => {
+      sendTargetId = id;
+      els.fileInput.click();
+    });
+    button.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      button.classList.add("drag-over");
+    });
+    button.addEventListener("dragleave", () => button.classList.remove("drag-over"));
+    button.addEventListener("drop", (event) => {
+      event.preventDefault();
+      button.classList.remove("drag-over");
+      const files = [...event.dataTransfer.files];
+      if (files.length) offerFiles(id, files);
+    });
+
+    els.peerGrid.appendChild(button);
+  }
+}
+
+/* ---------- sending ---------- */
+
+function offerFiles(targetId, files) {
+  const entry = connections.get(targetId);
+  if (!entry || !entry.conn.open) {
+    toast("That device is no longer in the room.");
+    return;
+  }
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  const transfer = {
+    id,
+    direction: "send",
+    peerId: targetId,
+    peerName: entry.name,
+    files,
+    total,
+    done: 0,
+    accepted: false,
+    cancelled: false,
+  };
+  transfers.set(id, transfer);
+  renderTransfer(transfer, `Waiting for ${entry.name} to accept…`);
+  entry.conn.send({
+    t: "offer",
+    id,
+    fromName: myName(),
+    files: files.map((file) => ({ name: file.name, size: file.size, type: file.type })),
+  });
+}
+
+async function sendFiles(transfer) {
+  const entry = connections.get(transfer.peerId);
+  if (!entry) return;
+  const { conn } = entry;
+
+  for (let index = 0; index < transfer.files.length; index += 1) {
+    const file = transfer.files[index];
+    conn.send({ t: "file-start", id: transfer.id, index, name: file.name, size: file.size, type: file.type });
+
+    let offset = 0;
+    while (offset < file.size) {
+      if (transfer.cancelled || !conn.open) return;
+      const slice = file.slice(offset, offset + CHUNK_SIZE);
+      const buffer = await slice.arrayBuffer();
+      conn.send({ t: "chunk", id: transfer.id, index, data: buffer });
+      offset += buffer.byteLength;
+      transfer.done += buffer.byteLength;
+      updateTransfer(transfer, `Sending ${file.name} to ${transfer.peerName}`);
+      while (conn.dataChannel && conn.dataChannel.bufferedAmount > MAX_BUFFERED) {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        if (transfer.cancelled || !conn.open) return;
+      }
+    }
+    conn.send({ t: "file-end", id: transfer.id, index });
+  }
+  finishTransfer(transfer, `Sent to ${transfer.peerName}`);
+  toast("Files sent.");
+}
+
+/* ---------- receiving ---------- */
+
+function showOffer(fromId, data) {
+  pendingOffer = { fromId, ...data };
+  const total = data.files.reduce((sum, file) => sum + file.size, 0);
+  els.offerText.textContent = `${data.fromName || "A device"} wants to send ${data.files.length} file${data.files.length === 1 ? "" : "s"} (${formatBytes(total)}).`;
+  els.offerList.innerHTML = "";
+  for (const file of data.files) {
+    const item = document.createElement("li");
+    item.textContent = `${file.name} — ${formatBytes(file.size)}`;
+    els.offerList.appendChild(item);
+  }
+  els.modal.classList.remove("hidden");
+  els.accept.focus();
+}
+
+function answerOffer(accepted) {
+  if (!pendingOffer) return;
+  const entry = connections.get(pendingOffer.fromId);
+  els.modal.classList.add("hidden");
+
+  if (accepted && entry) {
+    const total = pendingOffer.files.reduce((sum, file) => sum + file.size, 0);
+    const transfer = {
+      id: pendingOffer.id,
+      direction: "receive",
+      peerId: pendingOffer.fromId,
+      peerName: pendingOffer.fromName || entry.name,
+      files: pendingOffer.files,
+      total,
+      done: 0,
+      received: new Map(),
+      cancelled: false,
+    };
+    transfers.set(transfer.id, transfer);
+    renderTransfer(transfer, `Receiving from ${transfer.peerName}…`);
+    entry.conn.send({ t: "accept", id: pendingOffer.id });
+  } else if (entry) {
+    entry.conn.send({ t: "decline", id: pendingOffer.id });
+  }
+  pendingOffer = null;
+}
+
+function startReceivingFile(fromId, data) {
+  const transfer = transfers.get(data.id);
+  if (!transfer) return;
+  transfer.received.set(data.index, {
+    name: data.name,
+    size: data.size,
+    type: data.type || "application/octet-stream",
+    chunks: [],
+    got: 0,
+  });
+}
+
+function receiveChunk(data) {
+  const transfer = transfers.get(data.id);
+  if (!transfer || transfer.direction !== "receive") return;
+  const file = transfer.received.get(data.index);
+  if (!file) return;
+  const buffer = data.data instanceof ArrayBuffer ? data.data : new Uint8Array(data.data).buffer;
+  file.chunks.push(buffer);
+  file.got += buffer.byteLength;
+  transfer.done += buffer.byteLength;
+  updateTransfer(transfer, `Receiving ${file.name} from ${transfer.peerName}`);
+}
+
+function finishReceivingFile(data) {
+  const transfer = transfers.get(data.id);
+  if (!transfer || transfer.direction !== "receive") return;
+  const file = transfer.received.get(data.index);
+  if (!file) return;
+
+  const blob = new Blob(file.chunks, { type: file.type });
+  file.chunks = [];
+  const url = URL.createObjectURL(blob);
+  addSaveButton(transfer, file.name, url, blob.size);
+
+  const finished = [...transfer.received.values()].filter((item) => item.got >= item.size).length;
+  if (finished >= transfer.files.length) {
+    finishTransfer(transfer, `Received from ${transfer.peerName} — tap Save for each file`);
+    toast("Files received.");
+  }
+}
+
+/* ---------- transfer UI ---------- */
+
+function transferElement(transfer) {
+  let item = document.getElementById(`transfer-${transfer.id}`);
+  if (item) return item;
+  els.transferCard.classList.remove("hidden");
+  item = document.createElement("li");
+  item.className = "transfer";
+  item.id = `transfer-${transfer.id}`;
+  item.innerHTML = `
+    <div class="transfer-head"><span class="transfer-title"></span><span class="transfer-pct">0%</span></div>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar"></div></div>
+    <p class="transfer-meta"></p>
+    <div class="transfer-actions"></div>`;
+  els.transferList.prepend(item);
+  return item;
+}
+
+function renderTransfer(transfer, label) {
+  const item = transferElement(transfer);
+  item.querySelector(".transfer-title").textContent =
+    transfer.direction === "send"
+      ? `To ${transfer.peerName}: ${transfer.files.map((file) => file.name).join(", ")}`
+      : `From ${transfer.peerName}: ${transfer.files.map((file) => file.name).join(", ")}`;
+  updateTransfer(transfer, label);
+}
+
+function updateTransfer(transfer, label) {
+  const item = transferElement(transfer);
+  const pct = transfer.total ? Math.min(100, Math.round((transfer.done / transfer.total) * 100)) : 100;
+  item.querySelector(".transfer-pct").textContent = `${pct}%`;
+  item.querySelector(".progress-bar").style.width = `${pct}%`;
+  item.querySelector(".progress").setAttribute("aria-valuenow", String(pct));
+  item.querySelector(".transfer-meta").textContent =
+    `${label} · ${formatBytes(transfer.done)} of ${formatBytes(transfer.total)}`;
+}
+
+function finishTransfer(transfer, label) {
+  transfer.done = transfer.total;
+  updateTransfer(transfer, label);
+}
+
+function addSaveButton(transfer, name, url, size) {
+  const item = transferElement(transfer);
+  const link = document.createElement("a");
+  link.className = "btn btn-primary";
+  link.href = url;
+  link.download = name;
+  link.textContent = `Save ${name} (${formatBytes(size)})`;
+  item.querySelector(".transfer-actions").appendChild(link);
+}
+
+/* ---------- controls ---------- */
+
+els.copyLink.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(roomUrl());
+    toast("Room link copied.");
+  } catch (error) {
+    toast(roomUrl());
+  }
+});
+
+els.newRoom.addEventListener("click", () => {
+  location.search = `?room=${makeCode()}`;
+});
+
+els.deviceName.addEventListener("change", () => {
+  for (const { conn } of connections.values()) {
+    if (conn.open) conn.send({ t: "hello", name: myName() });
+  }
+});
+
+els.fileInput.addEventListener("change", () => {
+  const files = [...els.fileInput.files];
+  els.fileInput.value = "";
+  if (files.length && sendTargetId) offerFiles(sendTargetId, files);
+});
+
+els.accept.addEventListener("click", () => answerOffer(true));
+els.decline.addEventListener("click", () => answerOffer(false));
+
+els.deviceName.value = defaultDeviceName();
+start();

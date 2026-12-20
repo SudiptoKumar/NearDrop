@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="NearDrop logo">
+  <rect width="256" height="256" rx="56" fill="#7c3aed"/>
+  <rect x="52" y="52" width="92" height="92" rx="26" fill="none" stroke="#ffffff" stroke-width="26"/>
+  <rect x="112" y="112" width="92" height="92" rx="26" fill="none" stroke="#ddd6fe" stroke-width="26"/>
+</svg>

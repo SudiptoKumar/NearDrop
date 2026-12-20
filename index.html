@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NearDrop — Send files directly</title>
+  <meta name="description" content="NearDrop sends files directly from one device to another in the browser. No account, no upload to a server, no size limit from us.">
+  <link rel="canonical" href="https://getneardrop.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NearDrop — Send files directly">
+  <meta property="og:description" content="Open the same room on both devices and send files directly, device to device.">
+  <meta property="og:url" content="https://getneardrop.vercel.app/">
+  <meta property="og:image" content="https://getneardrop.vercel.app/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"NearDrop","url":"https://getneardrop.vercel.app/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Sudipto Kumar"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="NearDrop home">
+      <img src="/logo.svg" alt="" width="36" height="36">
+      <span>NearDrop</span>
+    </a>
+    <p class="status-pill" id="statusPill" role="status">Connecting…</p>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="pageTitle">
+      <h1 id="pageTitle">Send files. Directly.</h1>
+      <p>Open this room on another device, tap it, pick a file. It goes straight there — never uploaded to a server.</p>
+    </section>
+
+    <section class="card room-card" aria-labelledby="roomTitle">
+      <div class="room-info">
+        <h2 id="roomTitle">Your room</h2>
+        <p class="room-code" id="roomCode">······</p>
+        <div class="room-actions">
+          <button class="btn btn-primary" id="copyLinkBtn" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Copy room link
+          </button>
+          <button class="btn btn-ghost" id="newRoomBtn" type="button">New room</button>
+        </div>
+        <label class="name-label" for="deviceName">This device is called</label>
+        <input class="name-input" id="deviceName" type="text" maxlength="32" autocomplete="off">
+      </div>
+      <figure class="qr-box">
+        <canvas id="qrCanvas" width="176" height="176" role="img" aria-label="QR code for this room link"></canvas>
+        <figcaption>Scan with the other device</figcaption>
+      </figure>
+    </section>
+
+    <section class="card" aria-labelledby="devicesTitle">
+      <div class="section-head">
+        <h2 id="devicesTitle">Devices in this room</h2>
+        <p id="peerCount">Waiting for another device…</p>
+      </div>
+      <div class="peer-grid" id="peerGrid"></div>
+      <div class="empty" id="emptyState">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+        <p>No other device yet. Share the room link or QR code, then tap the device here to send files. You can also drop files onto a device.</p>
+      </div>
+    </section>
+
+    <section class="card hidden" id="transferCard" aria-labelledby="transferTitle">
+      <h2 id="transferTitle">Transfers</h2>
+      <ul class="transfer-list" id="transferList"></ul>
+    </section>
+
+    <section class="steps" aria-labelledby="howTitle">
+      <h2 id="howTitle" class="visually-hidden">How NearDrop works</h2>
+      <article class="step">
+        <span class="step-num" aria-hidden="true">1</span>
+        <h3>Open the room</h3>
+        <p>Same link or QR code on both devices. No account, nothing to install.</p>
+      </article>
+      <article class="step">
+        <span class="step-num" aria-hidden="true">2</span>
+        <h3>Tap and pick</h3>
+        <p>Tap the other device and choose files, or drop them onto it.</p>
+      </article>
+      <article class="step">
+        <span class="step-num" aria-hidden="true">3</span>
+        <h3>Accept and save</h3>
+        <p>The other side accepts first. Files travel device to device, encrypted by WebRTC.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>NearDrop by <a href="https://sudiptokumar.vercel.app">Sudipto Kumar</a>. Files are never stored on a server.</p>
+  </footer>
+
+  <div class="modal-backdrop hidden" id="offerModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="offerTitle">
+      <h2 id="offerTitle">Incoming files</h2>
+      <p id="offerText"></p>
+      <ul class="offer-list" id="offerList"></ul>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="declineBtn" type="button">Decline</button>
+        <button class="btn btn-primary" id="acceptBtn" type="button">Accept</button>
+      </div>
+    </div>
+  </div>
+
+  <input class="visually-hidden" id="fileInput" type="file" multiple aria-label="Choose files to send">
+  <p class="toast hidden" id="toast" role="status" aria-live="polite"></p>
+
+  <script src="/vendor/peerjs.min.js"></script>
+  <script src="/vendor/qrcode.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
