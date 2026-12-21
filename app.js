@@ -584,7 +584,7 @@ async function openScanner() {
   backdrop.classList.remove("hidden");
   try {
     scanStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment" },
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: false,
     });
   } catch {
