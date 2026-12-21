@@ -900,3 +900,28 @@ body.app-body {
 }
 .qr-frame::before { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
 .qr-frame::after { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+
+/* Action-first premium touches */
+.transfer-cancel {
+  flex: none; width: 30px; height: 30px; border-radius: 999px; border: 0;
+  display: grid; place-items: center; cursor: pointer;
+  background: rgba(17,24,39,0.06); color: var(--muted);
+  transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+}
+.transfer-cancel:active { transform: scale(0.9); background: #fee2e2; color: var(--error); }
+.dock-name-wrap { position: relative; display: inline-flex; flex: 1 1 auto; min-width: 0; max-width: 240px; }
+.dock-name-wrap .dock-name { width: 100%; padding-right: 44px; box-sizing: border-box; }
+.name-shuffle {
+  position: absolute; right: 7px; top: 50%; translate: 0 -50%;
+  width: 38px; height: 38px; border-radius: 999px; border: 0; cursor: pointer;
+  display: grid; place-items: center;
+  background: #ede9fe; color: var(--brand-dark);
+  transition: transform 200ms ease;
+}
+.name-shuffle:active { transform: rotate(180deg) scale(0.92); }
+body.pick-peer .peer-avatar { animation: pick-pulse 0.9s ease-in-out infinite; border-color: var(--brand); }
+@keyframes pick-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0.45); }
+  50% { box-shadow: 0 0 0 14px rgba(124,58,237,0); }
+}
+.me:active img { transform: scale(0.94); }
