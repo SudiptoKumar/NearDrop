@@ -599,11 +599,12 @@ async function openScanner() {
   const tick = () => {
     if (!scanStream) return;
     if (video.readyState >= 2 && window.jsQR) {
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      ctx.drawImage(video, 0, 0);
+      const scale = Math.min(1, 720 / video.videoWidth);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = window.jsQR(img.data, img.width, img.height);
+      const code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
       if (code && code.data) {
         const match = code.data.match(/room=([A-Za-z0-9]{6})/) || code.data.match(/^([A-Za-z0-9]{6})$/);
         if (match) {
@@ -618,7 +619,7 @@ async function openScanner() {
         }
       }
     }
-    scanTimer = setTimeout(tick, 180);
+    scanTimer = setTimeout(tick, 120);
   };
   tick();
 }
