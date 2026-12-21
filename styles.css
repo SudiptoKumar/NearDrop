@@ -889,3 +889,14 @@ body.app-body {
 .transfer-list { grid-template-columns: minmax(0, 1fr); }
 .transfer { min-width: 0; }
 .transfer-head { min-width: 0; }
+
+/* Branded QR sheet */
+.share-modal { position: relative; }
+.share-modal canvas { width: min(72vw, 280px); height: auto; border-radius: 20px; }
+.qr-frame { position: relative; padding: 14px; }
+.qr-frame::before, .qr-frame::after {
+  content: ""; position: absolute; width: 26px; height: 26px;
+  border: 3px solid var(--ink); opacity: 0.85;
+}
+.qr-frame::before { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+.qr-frame::after { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
