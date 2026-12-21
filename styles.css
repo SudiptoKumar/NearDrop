@@ -677,3 +677,5 @@ html, body { overflow-x: clip; }
   backdrop-filter: blur(10px);
 }
 .scan-close:active { transform: scale(0.92); }
+.spin-once svg { animation: spin-once 450ms ease both; }
+@keyframes spin-once { from { transform: rotate(0); } to { transform: rotate(180deg) scale(1.15); } }
