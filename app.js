@@ -573,3 +573,68 @@ els.decline.addEventListener("click", () => answerOffer(false));
 
 els.deviceName.value = defaultDeviceName();
 start();
+
+// QR scanner: camera reads a NearDrop room QR and joins that room.
+let scanStream = null;
+let scanTimer = null;
+
+async function openScanner() {
+  const backdrop = document.getElementById("scanBackdrop");
+  const video = document.getElementById("scanVideo");
+  backdrop.classList.remove("hidden");
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false,
+    });
+  } catch {
+    closeScanner();
+    showToast("Camera blocked — allow camera, then scan again");
+    return;
+  }
+  video.srcObject = scanStream;
+  await video.play().catch(() => {});
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const tick = () => {
+    if (!scanStream) return;
+    if (video.readyState >= 2 && window.jsQR) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = window.jsQR(img.data, img.width, img.height);
+      if (code && code.data) {
+        const match = code.data.match(/room=([A-Za-z0-9]{6})/) || code.data.match(/^([A-Za-z0-9]{6})$/);
+        if (match) {
+          const target = match[1].toUpperCase();
+          closeScanner();
+          if (target === roomCode) {
+            showToast("Already in this room");
+          } else {
+            location.search = "?room=" + target;
+          }
+          return;
+        }
+      }
+    }
+    scanTimer = setTimeout(tick, 180);
+  };
+  tick();
+}
+
+function closeScanner() {
+  document.getElementById("scanBackdrop").classList.add("hidden");
+  if (scanTimer) clearTimeout(scanTimer);
+  scanTimer = null;
+  if (scanStream) {
+    scanStream.getTracks().forEach((track) => track.stop());
+    scanStream = null;
+  }
+}
+
+document.getElementById("scanBtn").addEventListener("click", openScanner);
+document.getElementById("scanClose").addEventListener("click", closeScanner);
+document.getElementById("scanBackdrop").addEventListener("click", (event) => {
+  if (event.target.id === "scanBackdrop") closeScanner();
+});
