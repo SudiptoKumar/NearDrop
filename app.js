@@ -70,13 +70,28 @@ function defaultDeviceName() {
   return "This device";
 }
 
+function deviceKind() {
+  const ua = navigator.userAgent;
+  if (/iPad|Tablet/.test(ua)) return "tablet";
+  if (/iPhone|Android.*Mobile|Mobile/.test(ua)) return "phone";
+  if (/Android/.test(ua)) return "tablet";
+  return "laptop";
+}
+
+const KIND_ICONS = {
+  phone: '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
+  tablet: '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
+  laptop: '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg>',
+};
+
 function myName() {
   return els.deviceName.value.trim() || defaultDeviceName();
 }
 
 function setStatus(text, kind) {
-  els.status.textContent = text;
-  els.status.className = `status-pill${kind ? ` ${kind}` : ""}`;
+  els.status.setAttribute("aria-label", text);
+  els.status.title = text;
+  els.status.className = `status-dot${kind ? ` ${kind}` : ""}`;
 }
 
 let toastTimer = null;
@@ -183,11 +198,11 @@ function connectTo(peerId) {
 }
 
 function wireConnection(conn) {
-  const entry = { conn, name: "Device" };
+  const entry = { conn, name: "Device", kind: "laptop" };
   connections.set(conn.peer, entry);
 
   conn.on("open", () => {
-    conn.send({ t: "hello", name: myName() });
+    conn.send({ t: "hello", name: myName(), kind: deviceKind() });
     renderPeers();
   });
 
@@ -203,7 +218,7 @@ function wireConnection(conn) {
 }
 
 function broadcastPeers() {
-  const members = [...connections.entries()].map(([id, entry]) => ({ id, name: entry.name }));
+  const members = [...connections.entries()].map(([id, entry]) => ({ id, name: entry.name, kind: entry.kind }));
   for (const { conn } of connections.values()) {
     if (conn.open) conn.send({ t: "peers", members });
   }
@@ -215,7 +230,10 @@ function handleData(fromId, data) {
 
   switch (data.t) {
     case "hello":
-      if (entry) entry.name = String(data.name || "Device").slice(0, 32);
+      if (entry) {
+        entry.name = String(data.name || "Device").slice(0, 32);
+        if (KIND_ICONS[data.kind]) entry.kind = data.kind;
+      }
       renderPeers();
       if (isHost) broadcastPeers();
       break;
@@ -224,6 +242,7 @@ function handleData(fromId, data) {
         if (member.id !== myId && myId < member.id) connectTo(member.id);
         const known = connections.get(member.id);
         if (known && member.name) known.name = member.name;
+        if (known && KIND_ICONS[member.kind]) known.kind = member.kind;
       }
       renderPeers();
       break;
@@ -269,10 +288,10 @@ function renderPeers() {
   els.peerGrid.innerHTML = "";
   els.empty.classList.toggle("hidden", peers.length > 0);
   els.peerCount.textContent = peers.length
-    ? `${peers.length} other device${peers.length === 1 ? "" : "s"} here — tap one to send`
-    : "Waiting for another device…";
+    ? `${peers.length} device${peers.length === 1 ? "" : "s"} here`
+    : "";
 
-  for (const [id, entry] of peers) {
+  peers.forEach(([id, entry], index) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "peer";
@@ -280,7 +299,7 @@ function renderPeers() {
 
     const avatar = document.createElement("span");
     avatar.className = "peer-avatar";
-    avatar.textContent = (entry.name || "D").trim().charAt(0).toUpperCase();
+    avatar.innerHTML = KIND_ICONS[entry.kind] || KIND_ICONS.laptop;
     avatar.setAttribute("aria-hidden", "true");
 
     const name = document.createElement("span");
@@ -308,8 +327,11 @@ function renderPeers() {
       if (files.length) offerFiles(id, files);
     });
 
+    const angle = (index / Math.max(peers.length, 1)) * Math.PI * 2 - Math.PI / 2;
+    const radius = Math.min(window.innerWidth, window.innerHeight) * 0.30;
+    button.style.transform = `translate(${Math.cos(angle) * radius}px, ${Math.sin(angle) * radius}px)`;
     els.peerGrid.appendChild(button);
-  }
+  });
 }
 
 /* ---------- sending ---------- */
@@ -377,7 +399,7 @@ async function sendFiles(transfer) {
 function showOffer(fromId, data) {
   pendingOffer = { fromId, ...data };
   const total = data.files.reduce((sum, file) => sum + file.size, 0);
-  els.offerText.textContent = `${data.fromName || "A device"} wants to send ${data.files.length} file${data.files.length === 1 ? "" : "s"} (${formatBytes(total)}).`;
+  els.offerText.textContent = data.fromName || "Device";
   els.offerList.innerHTML = "";
   for (const file of data.files) {
     const item = document.createElement("li");
@@ -488,7 +510,7 @@ function updateTransfer(transfer, label) {
   const item = transferElement(transfer);
   const pct = transfer.total ? Math.min(100, Math.round((transfer.done / transfer.total) * 100)) : 100;
   item.querySelector(".transfer-pct").textContent = `${pct}%`;
-  item.querySelector(".progress-bar").style.width = `${pct}%`;
+  item.querySelector(".progress-bar").style.transform = `scaleX(${pct / 100})`;
   item.querySelector(".progress").setAttribute("aria-valuenow", String(pct));
   item.querySelector(".transfer-meta").textContent =
     `${label} · ${formatBytes(transfer.done)} of ${formatBytes(transfer.total)}`;
@@ -526,7 +548,7 @@ els.newRoom.addEventListener("click", () => {
 
 els.deviceName.addEventListener("change", () => {
   for (const { conn } of connections.values()) {
-    if (conn.open) conn.send({ t: "hello", name: myName() });
+    if (conn.open) conn.send({ t: "hello", name: myName(), kind: deviceKind() });
   }
 });
 
@@ -535,6 +557,16 @@ els.fileInput.addEventListener("change", () => {
   els.fileInput.value = "";
   if (files.length && sendTargetId) offerFiles(sendTargetId, files);
 });
+
+const shareModal = document.getElementById("shareModal");
+const openShare = () => { drawQr(); shareModal.classList.remove("hidden"); };
+document.getElementById("qrBtn").addEventListener("click", openShare);
+document.getElementById("shareCloseBtn").addEventListener("click", () => shareModal.classList.add("hidden"));
+document.getElementById("shareCopyBtn").addEventListener("click", () => els.copyLink.click());
+shareModal.addEventListener("click", (event) => {
+  if (event.target === shareModal) shareModal.classList.add("hidden");
+});
+window.addEventListener("resize", renderPeers);
 
 els.accept.addEventListener("click", () => answerOffer(true));
 els.decline.addEventListener("click", () => answerOffer(false));
