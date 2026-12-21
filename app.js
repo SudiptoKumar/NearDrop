@@ -132,24 +132,69 @@ function formatBytes(bytes) {
 
 function drawQr() {
   try {
-    const qr = qrcode(0, "M");
+    const qr = qrcode(0, "H");
     qr.addData(roomUrl());
     qr.make();
     const count = qr.getModuleCount();
-    const size = els.qr.width;
-    const cell = Math.floor(size / (count + 8));
-    const offset = Math.floor((size - cell * count) / 2);
+    const size = 720;
+    els.qr.width = size;
+    els.qr.height = size;
+    const quiet = 3;
+    const cell = size / (count + quiet * 2);
+    const offset = quiet * cell;
     const ctx = els.qr.getContext("2d");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = "#111827";
+
+    const inFinder = (row, col) =>
+      (row < 7 && col < 7) || (row < 7 && col >= count - 7) || (row >= count - 7 && col < 7);
+    const center = count / 2;
+    const logoHalf = 2.7;
+    const inLogo = (row, col) =>
+      Math.abs(row + 0.5 - center) < logoHalf && Math.abs(col + 0.5 - center) < logoHalf;
+
+    ctx.fillStyle = "#17112b";
     for (let row = 0; row < count; row += 1) {
       for (let col = 0; col < count; col += 1) {
-        if (qr.isDark(row, col)) {
-          ctx.fillRect(offset + col * cell, offset + row * cell, cell, cell);
-        }
+        if (!qr.isDark(row, col) || inFinder(row, col) || inLogo(row, col)) continue;
+        ctx.beginPath();
+        ctx.arc(offset + (col + 0.5) * cell, offset + (row + 0.5) * cell, cell * 0.48, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
+
+    const finder = (x, y) => {
+      const r = cell * 1.9;
+      ctx.fillStyle = "#17112b";
+      ctx.beginPath();
+      ctx.roundRect(x, y, cell * 7, cell * 7, r);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(x + cell, y + cell, cell * 5, cell * 5, r * 0.72);
+      ctx.fill();
+      ctx.fillStyle = "#7c3aed";
+      ctx.beginPath();
+      ctx.roundRect(x + cell * 2, y + cell * 2, cell * 3, cell * 3, r * 0.52);
+      ctx.fill();
+    };
+    finder(offset, offset);
+    finder(offset + (count - 7) * cell, offset);
+    finder(offset, offset + (count - 7) * cell);
+
+    const chip = logoHalf * 2 * cell;
+    const chipX = size / 2 - chip / 2;
+    const chipY = size / 2 - chip / 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(chipX, chipY, chip, chip, chip * 0.28);
+    ctx.fill();
+    const logo = new Image();
+    logo.onload = () => {
+      const pad = chip * 0.10;
+      ctx.drawImage(logo, chipX + pad, chipY + pad, chip - pad * 2, chip - pad * 2);
+    };
+    logo.src = "/logo.svg";
   } catch (error) {
     els.qr.setAttribute("aria-label", "QR code unavailable. Use the room link instead.");
   }
