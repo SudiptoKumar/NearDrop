@@ -733,3 +733,60 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .status-dot::after { animation: none; }
 }
+
+/* Light faded background + main stage animation */
+body.app-body {
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 38%, rgba(167,139,250,0.20), rgba(167,139,250,0) 62%),
+    radial-gradient(ellipse 70% 45% at 85% 8%, rgba(196,181,253,0.22), rgba(196,181,253,0) 65%),
+    radial-gradient(ellipse 70% 45% at 8% 92%, rgba(221,214,254,0.28), rgba(221,214,254,0) 65%),
+    linear-gradient(180deg, #fdfcff 0%, #f5f3ff 55%, #efeafd 100%);
+  background-attachment: fixed;
+  animation: bg-fade 9s ease-in-out infinite alternate;
+}
+@keyframes bg-fade {
+  from { background-position: 50% 38%, 85% 8%, 8% 92%, 0 0; }
+  to { background-position: 50% 44%, 78% 14%, 14% 86%, 0 0; }
+}
+.app-bar { animation: rise 550ms ease both; }
+.app-dock { animation: dock-rise 650ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes dock-rise {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stage { animation: stage-in 700ms ease both; }
+@keyframes stage-in {
+  from { opacity: 0; transform: scale(0.965); }
+  to { opacity: 1; transform: scale(1); }
+}
+.orbit-ring.ring-2 {
+  border-style: dashed;
+  animation: ring-spin 46s linear infinite;
+}
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+.me { animation: me-float 4.2s ease-in-out infinite; }
+@keyframes me-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+.me::before {
+  content: "";
+  position: absolute;
+  inset: -22px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(124,58,237,0.20), rgba(124,58,237,0) 68%);
+  animation: glow-breathe 3.4s ease-in-out infinite;
+  z-index: -1;
+}
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+.peer { animation: peer-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes peer-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.app-body, .orbit-ring.ring-2, .me, .me::before { animation: none; }
+}
