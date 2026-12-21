@@ -623,3 +623,24 @@ html, body { overflow-x: clip; }
 .me img { transition: transform 180ms ease; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-up { from { opacity: 0; transform: translateY(36px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* QR scanner */
+.scan-modal { padding: 16px; animation: sheet-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.scan-frame { position: relative; width: min(78vw, 340px); aspect-ratio: 1; border-radius: 24px; overflow: hidden; background: #101014; }
+.scan-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-corner { position: absolute; width: 34px; height: 34px; border: 4px solid var(--brand); }
+.scan-corner.tl { top: 14px; left: 14px; border-right: 0; border-bottom: 0; border-radius: 14px 0 0 0; }
+.scan-corner.tr { top: 14px; right: 14px; border-left: 0; border-bottom: 0; border-radius: 0 14px 0 0; }
+.scan-corner.bl { bottom: 14px; left: 14px; border-right: 0; border-top: 0; border-radius: 0 0 0 14px; }
+.scan-corner.br { bottom: 14px; right: 14px; border-left: 0; border-top: 0; border-radius: 0 0 14px 0; }
+.scan-line { position: absolute; left: 18px; right: 18px; height: 3px; border-radius: 999px; background: var(--brand); box-shadow: 0 0 14px var(--brand); animation: scan-sweep 1.8s ease-in-out infinite alternate; }
+@keyframes scan-sweep { from { top: 22px; } to { top: calc(100% - 25px); } }
+.scan-close { margin: 16px auto 2px; }
+.app-dock { max-width: calc(100vw - 24px); }
+.dock-name { min-width: 0; flex: 1 1 auto; }
+.dock-btn { flex: 0 0 auto; }
+@media (max-width: 430px) {
+  .app-dock { gap: 8px; padding: 8px; }
+  .dock-btn { width: 52px; height: 52px; }
+  .dock-name { font-size: 15px; padding: 0 12px; }
+}
