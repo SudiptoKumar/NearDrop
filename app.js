@@ -543,8 +543,21 @@ els.copyLink.addEventListener("click", async () => {
 });
 
 els.newRoom.addEventListener("click", () => {
-  location.search = `?room=${makeCode()}`;
+  els.newRoom.classList.add("spin-once");
+  toast("New room…");
+  sessionStorage.setItem("neardrop-new-room", "1");
+  setTimeout(() => {
+    location.search = `?room=${makeCode()}`;
+  }, 450);
 });
+
+if (sessionStorage.getItem("neardrop-new-room")) {
+  sessionStorage.removeItem("neardrop-new-room");
+  setTimeout(() => {
+    openShare();
+    toast("New room ready");
+  }, 600);
+}
 
 els.deviceName.addEventListener("change", () => {
   for (const { conn } of connections.values()) {
@@ -589,7 +602,7 @@ async function openScanner() {
     });
   } catch {
     closeScanner();
-    showToast("Camera blocked — allow camera, then scan again");
+    toast("Camera blocked — allow camera, then scan again");
     return;
   }
   video.srcObject = scanStream;
@@ -611,7 +624,7 @@ async function openScanner() {
           const target = match[1].toUpperCase();
           closeScanner();
           if (target === roomCode) {
-            showToast("Already in this room");
+            toast("Already in this room");
           } else {
             location.search = "?room=" + target;
           }
