@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NearDrop — Send files directly</title>
-  <meta name="description" content="NearDrop sends files directly from one device to another in the browser. No account, no upload to a server, no size limit from us.">
+  <title>NearDrop: Send files directly</title>
+  <meta name="description" content="NearDrop sends files directly from one device to another in the browser. No account, no upload to a server.">
   <link rel="canonical" href="https://ineardrop.vercel.app/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="NearDrop — Send files directly">
+  <meta property="og:title" content="NearDrop: Send files directly">
   <meta property="og:description" content="Open the same room on both devices and send files directly, device to device.">
   <meta property="og:url" content="https://ineardrop.vercel.app/">
   <meta property="og:image" content="https://ineardrop.vercel.app/assets/og.png">
@@ -21,91 +21,78 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"NearDrop","url":"https://ineardrop.vercel.app/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Sudipto Kumar"}}
   </script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to main content</a>
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="NearDrop home">
-      <img src="/logo.svg" alt="" width="36" height="36">
-      <span>NearDrop</span>
-    </a>
-    <p class="status-pill" id="statusPill" role="status">Connecting…</p>
+<body class="app-body">
+  <a class="skip" href="#stage">Skip to devices</a>
+
+  <header class="app-bar">
+    <img class="app-logo" src="/logo.svg" alt="NearDrop" width="44" height="44">
+    <p class="status-dot" id="statusPill" role="status" aria-label="Connecting"></p>
+    <div class="app-bar-actions">
+      <button class="icon-btn" id="newRoomBtn" type="button" aria-label="New room">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+      </button>
+    </div>
   </header>
 
-  <main id="main" class="wrap">
-    <section class="hero" aria-labelledby="pageTitle">
-      <h1 id="pageTitle">Send files. Directly.</h1>
-      <p>Open this room on another device, tap it, pick a file. It goes straight there — never uploaded to a server.</p>
-    </section>
+  <main class="stage" id="stage">
+    <div class="orbit" aria-hidden="true">
+      <span class="orbit-ring ring-2"></span>
+      <span class="pulse-ring"></span>
+    </div>
 
-    <section class="card room-card" aria-labelledby="roomTitle">
-      <div class="room-info">
-        <h2 id="roomTitle">Your room</h2>
-        <p class="room-code" id="roomCode">······</p>
-        <div class="room-actions">
-          <button class="btn btn-primary" id="copyLinkBtn" type="button">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            Copy room link
-          </button>
-          <button class="btn btn-ghost" id="newRoomBtn" type="button">New room</button>
-        </div>
-        <label class="name-label" for="deviceName">This device is called</label>
-        <input class="name-input" id="deviceName" type="text" maxlength="32" autocomplete="off">
-      </div>
-      <figure class="qr-box">
-        <canvas id="qrCanvas" width="176" height="176" role="img" aria-label="QR code for this room link"></canvas>
-        <figcaption>Scan with the other device</figcaption>
-      </figure>
-    </section>
+    <div class="me" aria-hidden="true">
+      <img src="/logo.svg" alt="" width="76" height="76">
+    </div>
 
-    <section class="card" aria-labelledby="devicesTitle">
-      <div class="section-head">
-        <h2 id="devicesTitle">Devices in this room</h2>
-        <p id="peerCount">Waiting for another device…</p>
-      </div>
-      <div class="peer-grid" id="peerGrid"></div>
-      <div class="empty" id="emptyState">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-        <p>No other device yet. Share the room link or QR code, then tap the device here to send files. You can also drop files onto a device.</p>
-      </div>
-    </section>
-
-    <section class="card hidden" id="transferCard" aria-labelledby="transferTitle">
-      <h2 id="transferTitle">Transfers</h2>
-      <ul class="transfer-list" id="transferList"></ul>
-    </section>
-
-    <section class="steps" aria-labelledby="howTitle">
-      <h2 id="howTitle" class="visually-hidden">How NearDrop works</h2>
-      <article class="step">
-        <span class="step-num" aria-hidden="true">1</span>
-        <h3>Open the room</h3>
-        <p>Same link or QR code on both devices. No account, nothing to install.</p>
-      </article>
-      <article class="step">
-        <span class="step-num" aria-hidden="true">2</span>
-        <h3>Tap and pick</h3>
-        <p>Tap the other device and choose files, or drop them onto it.</p>
-      </article>
-      <article class="step">
-        <span class="step-num" aria-hidden="true">3</span>
-        <h3>Accept and save</h3>
-        <p>The other side accepts first. Files travel device to device, encrypted by WebRTC.</p>
-      </article>
-    </section>
+    <div class="peer-stage" id="peerGrid" aria-live="polite"></div>
+    <p class="peer-count visually-hidden" id="peerCount"></p>
+    <div class="empty visually-hidden" id="emptyState"></div>
   </main>
 
-  <footer class="site-footer">
-    <p>NearDrop by <a href="https://sudiptokumar.vercel.app">Sudipto Kumar</a>. Files are never stored on a server.</p>
+  <footer class="app-dock">
+    <label class="visually-hidden" for="deviceName">Device name</label>
+    <input class="dock-name" id="deviceName" type="text" maxlength="32" autocomplete="off" aria-label="Device name">
+    <button class="dock-btn dock-btn-primary" id="copyLinkBtn" type="button" aria-label="Copy room link">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </button>
+    <button class="dock-btn" id="qrBtn" type="button" aria-label="Show QR code">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>
+    </button>
   </footer>
 
+  <section class="transfer-tray hidden" id="transferCard" aria-label="Transfers">
+    <ul class="transfer-list" id="transferList"></ul>
+  </section>
+
+  <div class="modal-backdrop hidden" id="shareModal">
+    <div class="modal share-modal" role="dialog" aria-modal="true" aria-label="Share room">
+      <canvas id="qrCanvas" width="240" height="240" role="img" aria-label="QR code for this room link"></canvas>
+      <p class="room-code" id="roomCode">······</p>
+      <div class="modal-actions">
+        <button class="icon-btn icon-btn-lg" id="shareCopyBtn" type="button" aria-label="Copy room link">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="icon-btn icon-btn-lg" id="shareCloseBtn" type="button" aria-label="Close">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop hidden" id="offerModal">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="offerTitle">
-      <h2 id="offerTitle">Incoming files</h2>
-      <p id="offerText"></p>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Incoming files">
+      <div class="offer-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      </div>
+      <p class="offer-from" id="offerText"></p>
       <ul class="offer-list" id="offerList"></ul>
       <div class="modal-actions">
-        <button class="btn btn-ghost" id="declineBtn" type="button">Decline</button>
-        <button class="btn btn-primary" id="acceptBtn" type="button">Accept</button>
+        <button class="round-btn round-btn-decline" id="declineBtn" type="button" aria-label="Decline">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <button class="round-btn round-btn-accept" id="acceptBtn" type="button" aria-label="Accept">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
       </div>
     </div>
   </div>
