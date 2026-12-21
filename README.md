@@ -34,7 +34,10 @@
 ## Features
 
 - **Direct transfer** — file bytes go device to device over an encrypted WebRTC data channel
-- **Room link + QR code** — open the same 6-letter room on any device, no account, nothing to install
+- **Room link + QR code + camera scanner** — show the QR on one device, scan it with the other, both land in the same 6-letter room; no account, nothing to install
+- **Beautiful device names** — every device arrives with a name like Violet Breeze or Jade Harbor, from 50 combinations, never duplicated inside a room
+- **Device icons** — phone, tablet and laptop icons show what each device is, orbiting the NearDrop logo
+- **Premium motion** — light faded background, floating logo with breathing glow, radar pulse, and an animation on every action
 - **Accept first** — the receiving side sees file names and sizes and accepts or declines
 - **Multiple files** — pick or drop several files at once, with live progress on both sides
 - **Any device with a browser** — phone, tablet, Windows, Mac, Linux; works across networks, not only on the same Wi-Fi
@@ -43,7 +46,7 @@
 ## How it works
 
 1. Open NearDrop. You get a room with a short code, a shareable link and a QR code.
-2. Open that link (or scan the QR) on the other device. Both devices appear in the room.
+2. On the other device, tap the scan icon and point the camera at the QR — or open the link. Both devices appear in the circle with their beautiful names.
 3. Tap the other device and choose files, or drop files onto it.
 4. The other side accepts, the transfer runs directly between the devices, and each file gets a Save button.
 
