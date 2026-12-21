@@ -379,6 +379,14 @@ function renderPeers() {
 
     button.append(avatar, name, hint);
     button.addEventListener("click", () => {
+      try { navigator.vibrate && navigator.vibrate(12); } catch {}
+      if (window.__pastedFiles && window.__pastedFiles.length) {
+        const files = window.__pastedFiles;
+        window.__pastedFiles = null;
+        document.body.classList.remove("pick-peer");
+        offerFiles(id, files);
+        return;
+      }
       sendTargetId = id;
       els.fileInput.click();
     });
@@ -458,7 +466,7 @@ async function sendFiles(transfer) {
     conn.send({ t: "file-end", id: transfer.id, index });
   }
   finishTransfer(transfer, `Sent to ${transfer.peerName}`);
-  toast("Files sent.");
+  toast("Files sent."); try { navigator.vibrate && navigator.vibrate([18, 40, 18]); } catch {}
 }
 
 /* ---------- receiving ---------- */
@@ -549,7 +557,7 @@ function finishReceivingFile(data) {
   const finished = [...transfer.received.values()].filter((item) => item.got >= item.size).length;
   if (finished >= transfer.files.length) {
     finishTransfer(transfer, `Received from ${transfer.peerName}`);
-    toast("Files received.");
+    toast("Files received."); try { navigator.vibrate && navigator.vibrate([18, 40, 18]); } catch {}
   }
 }
 
@@ -566,11 +574,19 @@ function transferElement(transfer) {
     <div class="transfer-head">
       <span class="transfer-file-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
       <span class="transfer-title"></span>
-      <span class="transfer-pct">0%</span>
+      <span class="transfer-pct">0%</span><button class="transfer-cancel" type="button" aria-label="Cancel transfer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar"></div></div>
     <p class="transfer-meta"></p>
     <div class="transfer-actions"></div>`;
+  item.querySelector(".transfer-cancel").addEventListener("click", () => {
+    transfer.cancelled = true;
+    const entry = connections.get(transfer.peerId);
+    if (entry && entry.conn.open) entry.conn.send({ t: "cancel", id: transfer.id });
+    item.remove();
+    if (!els.transferList.children.length) els.transferCard.classList.add("hidden");
+    toast("Transfer cancelled");
+  });
   els.transferList.prepend(item);
   return item;
 }
@@ -584,13 +600,23 @@ function renderTransfer(transfer, label) {
 }
 
 function updateTransfer(transfer, label) {
+  if (!transfer.startedAt && transfer.done > 0) transfer.startedAt = Date.now();
   const item = transferElement(transfer);
   const pct = transfer.total ? Math.min(100, Math.round((transfer.done / transfer.total) * 100)) : 100;
   item.querySelector(".transfer-pct").textContent = `${pct}%`;
   item.querySelector(".progress-bar").style.transform = `scaleX(${pct / 100})`;
   item.querySelector(".progress").setAttribute("aria-valuenow", String(pct));
+  let speedText = "";
+  if (transfer.startedAt && transfer.done > 0 && pct < 100) {
+    const seconds = (Date.now() - transfer.startedAt) / 1000;
+    if (seconds > 0.6) {
+      const rate = transfer.done / seconds;
+      const eta = Math.max(1, Math.round((transfer.total - transfer.done) / rate));
+      speedText = ` · ${formatBytes(rate)}/s · ${eta}s left`;
+    }
+  }
   item.querySelector(".transfer-meta").textContent =
-    `${label} · ${formatBytes(transfer.done)} of ${formatBytes(transfer.total)}`;
+    `${label} · ${formatBytes(transfer.done)} of ${formatBytes(transfer.total)}${speedText}`;
 }
 
 function finishTransfer(transfer, label) {
@@ -728,4 +754,33 @@ document.getElementById("scanBtn").addEventListener("click", openScanner);
 document.getElementById("scanClose").addEventListener("click", closeScanner);
 document.getElementById("scanBackdrop").addEventListener("click", (event) => {
   if (event.target.id === "scanBackdrop") closeScanner();
+});
+
+// Action-first touches: tap logo for QR, paste files, shuffle name, haptics.
+const buzz = (pattern) => { try { navigator.vibrate && navigator.vibrate(pattern); } catch {} };
+document.querySelector(".me").addEventListener("click", () => { buzz(12); openShare(); });
+document.querySelector(".me").style.cursor = "pointer";
+
+window.addEventListener("paste", (event) => {
+  const files = [...(event.clipboardData ? event.clipboardData.files : [])];
+  if (!files.length) return;
+  const peers = [...connections.entries()].filter(([, entry]) => entry.conn.open);
+  if (peers.length === 1) {
+    buzz(16);
+    offerFiles(peers[0][0], files);
+  } else if (peers.length > 1) {
+    toast("Tap a device to send the pasted file");
+    document.body.classList.add("pick-peer");
+    setTimeout(() => document.body.classList.remove("pick-peer"), 2600);
+    window.__pastedFiles = files;
+  } else {
+    toast("Connect a device first, then paste");
+  }
+});
+document.getElementById("nameShuffle").addEventListener("click", () => {
+  const others = [...connections.values()].map((entry) => entry.name);
+  els.deviceName.value = beautifulName([...others, myName()]);
+  els.deviceName.dispatchEvent(new Event("change"));
+  buzz(12);
+  toast(els.deviceName.value);
 });
