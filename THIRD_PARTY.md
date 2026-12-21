@@ -11,3 +11,5 @@ File bytes travel directly between devices over WebRTC and are never stored
 on a server.
 
 - **jsQR 1.4.0** (`vendor/jsqr.js`) — QR code decoding for the camera scanner, Apache License 2.0, https://github.com/cozmo/jsQR
+
+- **Plus Jakarta Sans ExtraBold** (`assets/fonts/plus-jakarta-sans-800.woff2`) — wordmark font, SIL Open Font License 1.1, https://github.com/tokotype/PlusJakartaSans
