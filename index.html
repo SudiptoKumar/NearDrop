@@ -52,6 +52,9 @@
   <footer class="app-dock">
     <label class="visually-hidden" for="deviceName">Device name</label>
     <input class="dock-name" id="deviceName" type="text" maxlength="32" autocomplete="off" aria-label="Device name">
+    <button class="dock-btn" id="scanBtn" type="button" aria-label="Scan QR code to join a room" title="Scan QR">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+    </button>
     <button class="dock-btn dock-btn-primary" id="copyLinkBtn" type="button" aria-label="Copy room link">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
     </button>
@@ -79,6 +82,20 @@
     </div>
   </div>
 
+  <div class="modal-backdrop hidden" id="scanBackdrop">
+    <div class="modal scan-modal" role="dialog" aria-modal="true" aria-label="Scan QR code">
+      <div class="scan-frame">
+        <video id="scanVideo" playsinline muted></video>
+        <span class="scan-corner tl"></span><span class="scan-corner tr"></span>
+        <span class="scan-corner bl"></span><span class="scan-corner br"></span>
+        <span class="scan-line"></span>
+      </div>
+      <button class="round-btn round-btn-decline scan-close" id="scanClose" type="button" aria-label="Close scanner">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </div>
+
   <div class="modal-backdrop hidden" id="offerModal">
     <div class="modal" role="dialog" aria-modal="true" aria-label="Incoming files">
       <div class="offer-icon" aria-hidden="true">
@@ -102,6 +119,7 @@
 
   <script src="/vendor/peerjs.min.js"></script>
   <script src="/vendor/qrcode.js"></script>
+  <script src="/vendor/jsqr.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
