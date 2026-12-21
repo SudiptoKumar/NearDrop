@@ -378,7 +378,7 @@ function offerFiles(targetId, files) {
     cancelled: false,
   };
   transfers.set(id, transfer);
-  renderTransfer(transfer, `Waiting for ${entry.name} to accept…`);
+  renderTransfer(transfer, `Waiting for ${entry.name}…`);
   entry.conn.send({
     t: "offer",
     id,
@@ -404,7 +404,7 @@ async function sendFiles(transfer) {
       conn.send({ t: "chunk", id: transfer.id, index, data: buffer });
       offset += buffer.byteLength;
       transfer.done += buffer.byteLength;
-      updateTransfer(transfer, `Sending ${file.name} to ${transfer.peerName}`);
+      updateTransfer(transfer, `Sending to ${transfer.peerName}`);
       while (conn.dataChannel && conn.dataChannel.bufferedAmount > MAX_BUFFERED) {
         await new Promise((resolve) => setTimeout(resolve, 40));
         if (transfer.cancelled || !conn.open) return;
@@ -425,7 +425,14 @@ function showOffer(fromId, data) {
   els.offerList.innerHTML = "";
   for (const file of data.files) {
     const item = document.createElement("li");
-    item.textContent = `${file.name} — ${formatBytes(file.size)}`;
+    item.className = "offer-file";
+    const nameEl = document.createElement("span");
+    nameEl.className = "offer-file-name";
+    nameEl.textContent = file.name;
+    const sizeEl = document.createElement("span");
+    sizeEl.className = "offer-file-size";
+    sizeEl.textContent = formatBytes(file.size);
+    item.append(nameEl, sizeEl);
     els.offerList.appendChild(item);
   }
   els.modal.classList.remove("hidden");
@@ -451,7 +458,7 @@ function answerOffer(accepted) {
       cancelled: false,
     };
     transfers.set(transfer.id, transfer);
-    renderTransfer(transfer, `Receiving from ${transfer.peerName}…`);
+    renderTransfer(transfer, `From ${transfer.peerName}`);
     entry.conn.send({ t: "accept", id: pendingOffer.id });
   } else if (entry) {
     entry.conn.send({ t: "decline", id: pendingOffer.id });
@@ -480,7 +487,7 @@ function receiveChunk(data) {
   file.chunks.push(buffer);
   file.got += buffer.byteLength;
   transfer.done += buffer.byteLength;
-  updateTransfer(transfer, `Receiving ${file.name} from ${transfer.peerName}`);
+  updateTransfer(transfer, `From ${transfer.peerName}`);
 }
 
 function finishReceivingFile(data) {
@@ -496,7 +503,7 @@ function finishReceivingFile(data) {
 
   const finished = [...transfer.received.values()].filter((item) => item.got >= item.size).length;
   if (finished >= transfer.files.length) {
-    finishTransfer(transfer, `Received from ${transfer.peerName} — tap Save for each file`);
+    finishTransfer(transfer, `Received from ${transfer.peerName}`);
     toast("Files received.");
   }
 }
@@ -511,7 +518,11 @@ function transferElement(transfer) {
   item.className = "transfer";
   item.id = `transfer-${transfer.id}`;
   item.innerHTML = `
-    <div class="transfer-head"><span class="transfer-title"></span><span class="transfer-pct">0%</span></div>
+    <div class="transfer-head">
+      <span class="transfer-file-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+      <span class="transfer-title"></span>
+      <span class="transfer-pct">0%</span>
+    </div>
     <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar"></div></div>
     <p class="transfer-meta"></p>
     <div class="transfer-actions"></div>`;
@@ -521,10 +532,9 @@ function transferElement(transfer) {
 
 function renderTransfer(transfer, label) {
   const item = transferElement(transfer);
+  const first = transfer.files[0] ? transfer.files[0].name : "File";
   item.querySelector(".transfer-title").textContent =
-    transfer.direction === "send"
-      ? `To ${transfer.peerName}: ${transfer.files.map((file) => file.name).join(", ")}`
-      : `From ${transfer.peerName}: ${transfer.files.map((file) => file.name).join(", ")}`;
+    transfer.files.length > 1 ? `${first} +${transfer.files.length - 1} more` : first;
   updateTransfer(transfer, label);
 }
 
@@ -546,10 +556,10 @@ function finishTransfer(transfer, label) {
 function addSaveButton(transfer, name, url, size) {
   const item = transferElement(transfer);
   const link = document.createElement("a");
-  link.className = "btn btn-primary";
+  link.className = "btn btn-primary save-btn";
   link.href = url;
   link.download = name;
-  link.textContent = `Save ${name} (${formatBytes(size)})`;
+  link.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Save file</span><span class="save-size">${formatBytes(size)}</span>`;
   item.querySelector(".transfer-actions").appendChild(link);
 }
 
