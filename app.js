@@ -59,25 +59,36 @@ function hostId() {
   return `neardrop-v1-${roomCode.toLowerCase()}`;
 }
 
-const NAME_WORDS_A = ["Violet","Amber","Silver","Golden","Scarlet","Emerald","Azure","Coral","Ivory","Jade","Ruby","Pearl","Saffron","Indigo","Crimson","Misty","Sunny","Velvet","Crystal","Willow","Maple","Cedar","Lotus","Mango","Peach","Olive","Lilac","Marigold","Jasmine","Hazel"];
-const NAME_WORDS_B = ["River","Mango","Lotus","Falcon","Meadow","Harbor","Summit","Breeze","Garden","Island","Forest","Ocean","Valley","Comet","Aurora","Monsoon","Rainbow","Lagoon","Canyon","Orchard","Petal","Ember","Tide","Cloud","Star","Moon","Sunrise","Waterfall","Blossom","Pearl"];
+const NAME_COMBOS = [
+  "Violet Breeze","Hazel Star","Coral Lotus","Jade Harbor","Ivory Ocean",
+  "Amber River","Silver Meadow","Golden Falcon","Scarlet Garden","Emerald Island",
+  "Azure Summit","Pearl Lagoon","Saffron Valley","Indigo Comet","Crimson Aurora",
+  "Misty Forest","Sunny Orchard","Velvet Tide","Crystal Canyon","Willow Creek",
+  "Maple Sunrise","Cedar Grove","Lotus Petal","Mango Blossom","Peach Cloud",
+  "Olive Branch","Lilac Rain","Marigold Field","Jasmine Night","Ruby Ember",
+  "Opal Wave","Topaz Peak","Quartz Brook","Garnet Shore","Sapphire Bay",
+  "Turquoise Reef","Magenta Dusk","Lavender Hill","Mint Cascade","Rose Quartz",
+  "Copper Canyon","Bronze Meadow","Platinum Star","Diamond Falls","Emerald Bay",
+  "Golden Hour","Silver Lining","Violet Horizon","Coral Reef","Amber Glow",
+];
 
-function beautifulName() {
-  const pick = (list) => list[crypto.getRandomValues(new Uint8Array(1))[0] % list.length];
-  let name = `${pick(NAME_WORDS_A)} ${pick(NAME_WORDS_B)}`;
-  if (NAME_WORDS_A.includes(name.split(" ")[0]) && name.split(" ")[0] === name.split(" ")[1]) {
-    name = `${pick(NAME_WORDS_A)} ${pick(NAME_WORDS_B)}`;
-  }
-  return name;
+function beautifulName(exclude = []) {
+  const pool = NAME_COMBOS.filter((name) => !exclude.includes(name));
+  const list = pool.length ? pool : NAME_COMBOS;
+  return list[crypto.getRandomValues(new Uint8Array(1))[0] % list.length];
 }
 
 function defaultDeviceName() {
-  let saved = null;
-  try { saved = localStorage.getItem("neardrop-name"); } catch {}
-  if (saved) return saved;
-  const name = beautifulName();
-  try { localStorage.setItem("neardrop-name", name); } catch {}
-  return name;
+  return beautifulName();
+}
+
+function ensureUniqueName() {
+  const others = [...connections.values()].map((entry) => entry.name);
+  if (!others.includes(myName())) return;
+  els.deviceName.value = beautifulName([...others, myName()]);
+  for (const { conn } of connections.values()) {
+    if (conn.open) conn.send({ t: "hello", name: myName(), kind: deviceKind() });
+  }
 }
 
 function deviceKind() {
@@ -244,6 +255,7 @@ function handleData(fromId, data) {
         entry.name = String(data.name || "Device").slice(0, 32);
         if (KIND_ICONS[data.kind]) entry.kind = data.kind;
       }
+      ensureUniqueName();
       renderPeers();
       if (isHost) broadcastPeers();
       break;
@@ -570,7 +582,6 @@ if (sessionStorage.getItem("neardrop-new-room")) {
 }
 
 els.deviceName.addEventListener("change", () => {
-  try { localStorage.setItem("neardrop-name", myName()); } catch {}
   for (const { conn } of connections.values()) {
     if (conn.open) conn.send({ t: "hello", name: myName(), kind: deviceKind() });
   }
