@@ -790,3 +790,102 @@ body.app-body {
 @media (prefers-reduced-motion: reduce) {
   body.app-body, .orbit-ring.ring-2, .me, .me::before { animation: none; }
 }
+
+/* Transfer card premium */
+.transfer-tray {
+  background: rgba(255,255,255,0.82);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,0.7);
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(76,29,149,0.18), 0 2px 10px rgba(76,29,149,0.08);
+  padding: 18px;
+}
+.transfer { background: transparent; border: 0; padding: 0; box-shadow: none; }
+.transfer-head { display: flex; align-items: center; gap: 12px; }
+.transfer-file-icon {
+  flex: none; width: 46px; height: 46px; border-radius: 15px;
+  display: grid; place-items: center;
+  background: linear-gradient(145deg, #ede9fe, #ddd6fe);
+  color: var(--brand-dark);
+  box-shadow: inset 0 0 0 1px rgba(124,58,237,0.14);
+}
+.transfer-title {
+  flex: 1 1 auto; min-width: 0;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-weight: 800; font-size: 15px; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.transfer-pct {
+  flex: none;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-weight: 800; font-size: 19px; color: var(--brand-dark);
+  font-variant-numeric: tabular-nums;
+}
+.transfer .progress {
+  height: 9px; border-radius: 999px; margin-top: 14px;
+  background: rgba(124,58,237,0.12); overflow: hidden;
+}
+.transfer .progress-bar {
+  height: 100%; width: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #8b5cf6, #7c3aed, #a78bfa);
+  background-size: 200% 100%;
+  transform-origin: left;
+  transition: transform 240ms ease;
+  animation: progress-shimmer 1.6s linear infinite;
+  box-shadow: 0 2px 10px rgba(124,58,237,0.45);
+}
+@keyframes progress-shimmer { from { background-position: 0% 0; } to { background-position: 200% 0; } }
+.transfer-meta { margin: 10px 2px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.transfer-actions { margin-top: 14px; display: grid; gap: 10px; }
+.transfer-actions:empty { margin-top: 0; }
+.save-btn {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  width: 100%; min-height: 54px; padding: 0 20px;
+  border-radius: 999px; text-decoration: none;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-weight: 800; font-size: 16px; color: #fff;
+  background: linear-gradient(145deg, #8b5cf6, #7c3aed);
+  box-shadow: 0 12px 28px rgba(124,58,237,0.38), inset 0 1px 0 rgba(255,255,255,0.35);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.save-btn:active { transform: scale(0.97); }
+.save-size { font-size: 13px; font-weight: 700; opacity: 0.82; }
+
+/* Offer modal premium */
+#offerModal { background: rgba(24,16,48,0.44); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+#offerModal .modal {
+  border-radius: 32px; padding: 30px 24px 26px;
+  background: rgba(255,255,255,0.92);
+  box-shadow: 0 32px 80px rgba(24,16,48,0.32), inset 0 0 0 1px rgba(255,255,255,0.8);
+}
+.offer-icon {
+  background: linear-gradient(145deg, #ede9fe, #ddd6fe);
+  box-shadow: 0 14px 32px rgba(124,58,237,0.25), inset 0 0 0 1px rgba(124,58,237,0.14);
+}
+.offer-from { font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: 23px; letter-spacing: -0.01em; }
+.offer-list { display: grid; gap: 8px; margin: 18px 0 24px; }
+.offer-file {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(124,58,237,0.06);
+  border: 1px solid rgba(124,58,237,0.10);
+  border-radius: 16px; padding: 11px 14px;
+}
+.offer-file-name {
+  flex: 1 1 auto; min-width: 0; text-align: left;
+  font-size: 14px; font-weight: 600; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.offer-file-size {
+  flex: none; font-size: 12px; font-weight: 800; color: var(--brand-dark);
+  background: #ede9fe; border-radius: 999px; padding: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.round-btn-accept { background: linear-gradient(145deg, #22c55e, #15803d); box-shadow: 0 14px 32px rgba(21,128,61,0.38), inset 0 1px 0 rgba(255,255,255,0.35); }
+.round-btn-decline { box-shadow: inset 0 0 0 1px rgba(185,28,28,0.10); }
+.transfer-tray { box-sizing: border-box; width: min(520px, calc(100vw - 24px)); }
+.transfer, .transfer-head, .transfer-actions { box-sizing: border-box; max-width: 100%; }
+.save-btn, .transfer .progress, .offer-file { box-sizing: border-box; }
+.transfer-list { grid-template-columns: minmax(0, 1fr); }
+.transfer { min-width: 0; }
+.transfer-head { min-width: 0; }
