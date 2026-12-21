@@ -59,15 +59,25 @@ function hostId() {
   return `neardrop-v1-${roomCode.toLowerCase()}`;
 }
 
+const NAME_WORDS_A = ["Violet","Amber","Silver","Golden","Scarlet","Emerald","Azure","Coral","Ivory","Jade","Ruby","Pearl","Saffron","Indigo","Crimson","Misty","Sunny","Velvet","Crystal","Willow","Maple","Cedar","Lotus","Mango","Peach","Olive","Lilac","Marigold","Jasmine","Hazel"];
+const NAME_WORDS_B = ["River","Mango","Lotus","Falcon","Meadow","Harbor","Summit","Breeze","Garden","Island","Forest","Ocean","Valley","Comet","Aurora","Monsoon","Rainbow","Lagoon","Canyon","Orchard","Petal","Ember","Tide","Cloud","Star","Moon","Sunrise","Waterfall","Blossom","Pearl"];
+
+function beautifulName() {
+  const pick = (list) => list[crypto.getRandomValues(new Uint8Array(1))[0] % list.length];
+  let name = `${pick(NAME_WORDS_A)} ${pick(NAME_WORDS_B)}`;
+  if (NAME_WORDS_A.includes(name.split(" ")[0]) && name.split(" ")[0] === name.split(" ")[1]) {
+    name = `${pick(NAME_WORDS_A)} ${pick(NAME_WORDS_B)}`;
+  }
+  return name;
+}
+
 function defaultDeviceName() {
-  const ua = navigator.userAgent;
-  if (/iPhone/.test(ua)) return "iPhone";
-  if (/iPad/.test(ua)) return "iPad";
-  if (/Android/.test(ua)) return "Android phone";
-  if (/Windows/.test(ua)) return "Windows PC";
-  if (/Macintosh/.test(ua)) return "Mac";
-  if (/Linux/.test(ua)) return "Linux PC";
-  return "This device";
+  let saved = null;
+  try { saved = localStorage.getItem("neardrop-name"); } catch {}
+  if (saved) return saved;
+  const name = beautifulName();
+  try { localStorage.setItem("neardrop-name", name); } catch {}
+  return name;
 }
 
 function deviceKind() {
@@ -560,6 +570,7 @@ if (sessionStorage.getItem("neardrop-new-room")) {
 }
 
 els.deviceName.addEventListener("change", () => {
+  try { localStorage.setItem("neardrop-name", myName()); } catch {}
   for (const { conn } of connections.values()) {
     if (conn.open) conn.send({ t: "hello", name: myName(), kind: deviceKind() });
   }
